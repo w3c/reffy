@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>CSS productions</title>
+  </head>
+  <body>
+    <p class="definition svg-prod"><dfn id="marker-ref" data-dfn-type="type">&lt;marker-ref&gt;</dfn> = &lt;url&gt;</p>
+    <script>
+      // Bikeshed inserts the panel into the already parsed paragraph.
+      const panel = document.createElement('dialog');
+      panel.className = 'dfn-panel';
+      panel.textContent = 'Definition panel';
+      document.getElementById('marker-ref').after(panel);
+    </script>
+  </body>
+</html>
