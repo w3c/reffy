@@ -1703,6 +1703,52 @@ that spans multiple lines */
   },
 
   {
+    "title": "extracts a legacy descriptor name alias",
+    "html": "<dfn id=\"at-ruledef-font-face\" data-dfn-type=\"at-rule\">@font-face</dfn>\n<p><dfn id=\"descdef-font-face-font-stretch\" data-dfn-type=\"descriptor\" data-dfn-for=\"@font-face\">font-stretch</dfn> is a <a href=\"#legacy-name-alias\">legacy name alias</a> of <a data-link-type=\"descriptor\" href=\"#descdef-font-face-font-width\">font-width</a>.</p>",
+    "propertyName": "atrules",
+    "css": [
+      {
+        "name": "@font-face",
+        "href": "about:blank#at-ruledef-font-face",
+        "descriptors": [
+          {
+            "name": "font-stretch",
+            "href": "about:blank#descdef-font-face-font-stretch",
+            "for": "@font-face",
+            "legacyAliasOf": "font-width"
+          }
+        ]
+      }
+    ]
+  },
+
+  {
+    "title": "pairs each legacy descriptor with its own target",
+    "html": "<dfn id=\"at-ruledef-font-face\" data-dfn-type=\"at-rule\">@font-face</dfn>\n<p><a href=\"#font-weight\" data-link-type=\"descriptor\">font-weight</a><dfn data-dfn-for=\"@font-face\" data-dfn-type=\"descriptor\" id=\"old-width\">font-stretch</dfn><a href=\"#legacy-name-alias\">legacy name alias</a><a href=\"#font-width\" data-link-type=\"descriptor\">font-width</a><dfn data-dfn-for=\"@font-face\" data-dfn-type=\"descriptor\" id=\"old-style\">old-style</dfn><a href=\"#legacy-name-alias\">legacy name alias</a><a href=\"#font-style\" data-link-type=\"descriptor\">font-style</a></p>",
+    "propertyName": "atrules",
+    "css": [
+      {
+        "name": "@font-face",
+        "href": "about:blank#at-ruledef-font-face",
+        "descriptors": [
+          {
+            "name": "font-stretch",
+            "href": "about:blank#old-width",
+            "for": "@font-face",
+            "legacyAliasOf": "font-width"
+          },
+          {
+            "name": "old-style",
+            "href": "about:blank#old-style",
+            "for": "@font-face",
+            "legacyAliasOf": "font-style"
+          }
+        ]
+      }
+    ]
+  },
+
+  {
     title: 'extracts legacy name aliases from a suitable table',
     html: `<p>
       The following properties must be supported as

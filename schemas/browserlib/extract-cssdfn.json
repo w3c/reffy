@@ -48,6 +48,7 @@
               "properties": {
                 "name": { "type": "string" },
                 "for": { "type": "string" },
+                "legacyAliasOf": { "$ref": "../common.json#/$defs/cssPropertyName" },
                 "href": { "$ref": "../common.json#/$defs/url" },
                 "value": { "$ref": "../common.json#/$defs/cssValue" },
                 "values": { "$ref": "../common.json#/$defs/cssValues" }
