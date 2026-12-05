@@ -104,7 +104,7 @@ export default function () {
     keepDfnType: true,
     warnings
   });
-  descriptors = descriptors.concat([subsidiary]);
+  descriptors = descriptors.concat([subsidiary, extractLegacyDescriptors(document)]);
 
   // Move descriptors, and subsidiary at-rules, to at-rules structure
   for (const desclist of descriptors) {
@@ -965,3 +965,42 @@ const extractLegacyProperties = doc =>
     })
     .flat()
     .filter(prop => !!prop);
+
+const extractLegacyDescriptors = doc => [...doc.querySelectorAll('a[href$="#legacy-name-alias"]')]
+  .flatMap(link => {
+    const parent = link.parentElement;
+    if (!parent) return [];
+
+    // Scope to the marker's parent, but still traverse nested inline markup in DOM order.
+    let dfn = null;
+    for (const candidate of parent.querySelectorAll('dfn[data-dfn-type="descriptor"][data-dfn-for]')) {
+      if ((link.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_PRECEDING) !== 0) {
+        dfn = candidate; // keep last = nearest preceding
+      }
+    }
+    if (!dfn) return [];
+
+    let target = null;
+    for (const candidate of parent.querySelectorAll('a[data-link-type="descriptor"]')) {
+      if ((link.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) {
+        target = candidate; // first following
+        break;
+      }
+    }
+    if (!target) return [];
+
+    const name = normalize(dfn.textContent);
+    const href = getAbsoluteUrl(dfn);
+    const legacyAliasOf = normalize(target.textContent);
+
+    return dfn.dataset.dfnFor
+      .split(',')
+      .map(scope => scope.trim())
+      .filter(Boolean)
+      .map(scope => ({
+        name,
+        href,
+        for: normalize(scope),
+        legacyAliasOf
+      }));
+  });
