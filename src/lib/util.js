@@ -582,7 +582,7 @@ async function processSpecification(spec, processFunction, args, options) {
                     }
                     const html = await subPage.evaluate(() => {
                         // Inline Bikeshed dialogs can split paragraphs when the HTML is reparsed.
-                        document.body.querySelectorAll('dialog.dfn-panel').forEach(panel => panel.remove());
+                        document.body.querySelectorAll('dialog').forEach(panel => panel.remove());
                         return document.body.outerHTML
                             .replace(/<body/, '<section')
                             .replace(/<\/body/, '</section');
