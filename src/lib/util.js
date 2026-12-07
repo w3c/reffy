@@ -581,6 +581,8 @@ async function processSpecification(spec, processFunction, args, options) {
                         throw new Error(`Loading ${spec.url} triggered HTTP status ${subresult.status()} (${resInfo}) when loading ${url}`);
                     }
                     const html = await subPage.evaluate(() => {
+                        // Inline Bikeshed dialogs can split paragraphs when the HTML is reparsed.
+                        document.body.querySelectorAll('dialog').forEach(panel => panel.remove());
                         return document.body.outerHTML
                             .replace(/<body/, '<section')
                             .replace(/<\/body/, '</section');
