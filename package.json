@@ -36,7 +36,7 @@
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "commander": "15.1.0",
-    "fetch-filecache-for-crawling": "5.1.1",
+    "fetch-filecache-for-crawling": "6.0.0",
     "puppeteer": "25.19.0",
     "semver": "^7.3.5",
     "web-specs": "4.23.0",
