@@ -76,6 +76,22 @@ describe("The crawler", {timeout: 60000}, function () {
     assert.equal(results[0].title, 'A test spec');
   });
 
+  it("preserves CSS productions next to definition panels in multi-page specs", async () => {
+    const url = new URL('crawl-spec.html', import.meta.url).href;
+    const chapter = new URL('crawl-spec-css.html', import.meta.url).href;
+    const results = await crawlSpecs([{
+      url,
+      nightly: { url, pages: [chapter] }
+    }], { forceLocalFetch: true });
+    assert.ifError(results[0].error);
+    assert.deepStrictEqual(results[0].css.values, [{
+      name: '<marker-ref>',
+      href: chapter + '#marker-ref',
+      type: 'type',
+      value: '<url>'
+    }]);
+  });
+
   it("matches spec shortnames", async () => {
     const output = fs.mkdtempSync(path.join(os.tmpdir(), 'reffy-'));
     const refResults = JSON.parse(fs.readFileSync(scriptPath + "/crawl-test.json", "utf-8"))
