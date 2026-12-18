@@ -6,6 +6,19 @@ Minor and patch release notes are currently only documented in
 
 Reffy adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v22.0.0 - 2026-12-18
+
+### Breaking changes
+
+- Add atrules support to CSS extraction and processing (#2192). Subsidiary at-rules are now reported under a new `atrules` key instead of under the `descriptors` key in individual CSS extracts. This only affects a couple of at-rules in practice.
+- Force add CSS functions/types that do not have a proper dfn (#1903). Types and functions that are defined in a spec without a `<dfn>` used to be reported as dangling values in `warnings`. In practice, most of them are extensions. They are now reported as types/functions under `values` in individual CSS extracts, and consolidation takes the extended definition. This is breaking in the sense that this creates entries under `values` that do not have `href` keys. This may also create a few false positives, to be addressed through curation.
+
+### Dependency bumps
+
+- Bump web-specs from 4.23.0 to 4.24.1 (#2244)
+- Bump the npm-dependencies group across 1 directory with 4 updates (#2239)
+- Bump fetch-filecache-for-crawling from 5.1.1 to 6.0.0 (#2235)
+
 ## v21.0.0 - 2026-05-07
 
 ### Breaking changes
