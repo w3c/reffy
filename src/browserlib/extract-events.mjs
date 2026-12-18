@@ -2,6 +2,7 @@ import informativeSelector from './informative-selector.mjs';
 import extractWebIdl from './extract-webidl.mjs';
 import {parse} from "../../node_modules/webidl2/index.js";
 import getAbsoluteUrl from './get-absolute-url.mjs';
+import cloneAndClean from './clone-and-clean.mjs';
 
 const singlePage = !document.querySelector('[data-reffy-page]');
 const href = el => el?.getAttribute("id") ? getAbsoluteUrl(el, {singlePage}) : null;
@@ -33,10 +34,14 @@ export default function (spec) {
       return acc;
     }, {});
 
+  // Return true if the second event object describes the same event as the
+  // first one. Note event types defined in event tables typically complete
+  // event definitions for which we don't have any target information.
   function isSameEvent(e1, e2) {
     const res = e1.type === e2.type &&
       ((e1.href && e1.href === e2.href ) ||
-        (e1.targets?.sort()?.join("|") === e2.targets?.sort()?.join("|")));
+        (e1.targets?.sort()?.join("|") === e2.targets?.sort()?.join("|")) ||
+        (e2.src.format === 'event table'));
     if (res && e1.cancelable !== undefined && e2.cancelable !== undefined && e1.cancelable !== e2.cancelable) {
       console.error(`[reffy] Found two occurrences of same event with different "cancelable" properties in ${spec.title}: type=${e1.type} targets=${e1.targets.join(', ')} href=${e1.href}`);
     }
@@ -67,6 +72,7 @@ export default function (spec) {
 
 
   let events = [];
+
   // Look for event summary tables
   // ignore DOM spec which uses a matching table format
   // to map to legacy event types
@@ -81,6 +87,8 @@ export default function (spec) {
           .findIndex(n => n.textContent.trim().match(/^bubbl/i));
         const cancelableInfoColumn = [...table.querySelectorAll("thead th")]
           .findIndex(n => n.textContent.trim().match(/^cancel/i));
+        const composedInfoColumn = [...table.querySelectorAll("thead th")]
+          .findIndex(n => n.textContent.trim().match(/^composed/i));
         const interfaceColumn = [...table.querySelectorAll("thead th")]
           .findIndex(n => n.textContent.trim().match(/^(dom )?interface/i));
         const targetsColumn = [...table.querySelectorAll("thead th")]
@@ -93,10 +101,8 @@ export default function (spec) {
           // to leave the DOM intact for other processing scripts
           // (we need the clean up node in-tree to compute the proper href)
           const origEventEl = tr.querySelector("*:first-child");
-          const eventEl = origEventEl.cloneNode(true);
+          const eventEl = cloneAndClean(origEventEl);
           origEventEl.replaceWith(eventEl);
-          const annotations = eventEl.querySelectorAll("aside, .mdn-anno");
-          annotations.forEach(n => n.remove());
 
           let el = eventEl.querySelector("dfn,a");
           if (!el) {
@@ -125,6 +131,9 @@ export default function (spec) {
           if (cancelableInfoColumn >= 0) {
             event.cancelable = !!tr.querySelector(`td:nth-child(${cancelableInfoColumn + 1})`)?.textContent?.trim().match(/(yes)|✓|(varies)/i);
           }
+          if (composedInfoColumn >= 0) {
+            event.composed = !!tr.querySelector(`td:nth-child(${composedInfoColumn + 1})`)?.textContent?.trim().match(/(yes)|✓/i);
+          }
           if (interfaceColumn >= 0) {
             event.interface =
               tr.querySelector(`td:nth-child(${interfaceColumn + 1}) a`)?.textContent ??
@@ -145,22 +154,74 @@ export default function (spec) {
         const eventTypeRow = [...table.querySelectorAll("tbody th")].findIndex(n => n.textContent.trim().match(/^type/i));
         const bubblingInfoRow = [...table.querySelectorAll("tbody th")].findIndex(n => n.textContent.trim() === "Bubbles");
         const cancelableInfoRow = [...table.querySelectorAll("tbody th")].findIndex(n => n.textContent.trim() === "Cancelable");
+        const composedInfoRow = [...table.querySelectorAll("tbody th")].findIndex(n => n.textContent.trim() === "Composed");
         const interfaceRow = [...table.querySelectorAll("tbody th")].findIndex(n => n.textContent.trim().match(/^interface/i));
         const eventName = table.querySelector(`tr:nth-child(${eventTypeRow + 1}) td:nth-child(2)`)?.textContent?.trim();
         const bubblesCell = table.querySelector(`tr:nth-child(${bubblingInfoRow + 1}) td:nth-child(2)`);
         const bubbles = bubblesCell ? bubblesCell.textContent.trim() === "Yes" : null;
         const cancelableCell = table.querySelector(`tr:nth-child(${cancelableInfoRow + 1}) td:nth-child(2)`);
         const cancelable = cancelableCell ? cancelableCell.textContent.trim() === "Yes" : null;
+        const composedCell = composedInfoRow >= 0 ? table.querySelector(`tr:nth-child(${composedInfoRow + 1}) td:nth-child(2)`) : null;
         const iface = table.querySelector(`tr:nth-child(${interfaceRow + 1}) td:nth-child(2)`)?.textContent?.trim();
         if (eventName) {
           events.push({
             type: eventName, interface: iface, bubbles, cancelable,
+            ...(composedCell ? { composed: composedCell.textContent.trim() === "Yes" } : {}),
             src: { format: "css definition table", href: href(table.closest('*[id]')) },
             href: href(table.closest('*[id]')) });
         }
       }
     });
   }
+
+  // Look for definitions in event-definition tables
+  // (used in Pointer Events and UI Events)
+  [...document.querySelectorAll('table.event-definition')].forEach(table => {
+    const properties = [...table.querySelectorAll('tr')]
+      .map(line => {
+        const nameEl = line.querySelector('th');
+        const valueEl = line.querySelector('td');
+        if (!nameEl || !valueEl) {
+          return null;
+        }
+        let name = nameEl.textContent.trim().toLowerCase();
+        let value = valueEl.textContent.trim();
+        if (name === 'trusted targets') {
+          name = 'targets';
+          value = value.split(',').map(v => v.trim());
+        }
+        if (['type', 'interface', 'targets'].includes(name)) {
+          return { name, value };
+        }
+        else if (['bubbles', 'cancelable', 'composed'].includes(name)) {
+          return { name, value: value.toLowerCase() === 'yes' ? true : false };
+        }
+        else {
+          return null;
+        }
+      })
+      .filter(prop => !!prop);
+    const event = {};
+    for (const prop of properties) {
+      event[prop.name] = prop.value;
+    }
+    event.src = {
+      format: 'event table',
+      href: href(table.closest('*[id]'))
+    };
+    // Prefer summary table to definition in an event table if both exist
+    // because the latter may include prose around the interface and target
+    // names that make it harder to extract meaningful values.
+    const existing = events.find(e => isSameEvent(e, event));
+    if (!existing) {
+      events.push(event);
+    }
+    else if (existing.composed === undefined && event.composed !== undefined) {
+      // Summary tables may lack the Composed column
+      existing.composed = event.composed;
+    }
+  });
+
   // Look for the DOM-suggested sentence "Fire an event named X"
   // or the Service Worker extension of "fire (a) functional event named"
   const isFiringLink = a => a.href === "https://dom.spec.whatwg.org/#concept-event-fire" ||
@@ -176,12 +237,10 @@ export default function (spec) {
       // Clone and drop possible annotations to avoid extracting asides.
       // (note the need to temporarily add the cloned node to the document
       // so that ranges can be used)
-      const apos = [...a.parentNode.children].findIndex(c => c === a);
-      const container = a.parentNode.cloneNode(true);
-      const aclone = container.children[apos];
-
-      const annotations = container.querySelectorAll("aside, .mdn-anno");
-      annotations.forEach(n => n.remove());
+      a.setAttribute('data-reffy-anchor', 'event');
+      const container = cloneAndClean(a.parentNode);
+      const aclone = container.querySelector('[data-reffy-anchor=event]');
+      a.removeAttribute('data-reffy-anchor');
       document.body.appendChild(container);
 
 
@@ -419,6 +478,7 @@ export default function (spec) {
       }
     }
   });
+
   return events
     .map(e => {
       // Drop null properties (mandated by the schema for event extracts)

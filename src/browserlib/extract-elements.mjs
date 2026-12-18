@@ -1,4 +1,5 @@
 import getAbsoluteUrl from './get-absolute-url.mjs';
+import cloneAndClean from './clone-and-clean.mjs';
 
 /**
  * Extract the list of markup elements that the spec defines
@@ -22,11 +23,23 @@ export default function (spec) {
   }
 
   // Extract HTML elements
-  const htmlElements = [...document.querySelectorAll('dl.element')]
+  // Note: Some specs (e.g., HTML Ruby Extensions) use a generic "def" class
+  // instead of "element". Only consider these if they define a DOM interface.
+  const htmlElements = [...document.querySelectorAll('dl.element, dl.def')]
+    .filter(el => el.classList.contains('element') ||
+      [...el.querySelectorAll('dt')].some(dt => getText(dt).match(/^DOM interface:?$/)))
     .map(el => {
-      // Get back to heading that defines the element(s)
+      // Get back to the heading that defines the element(s)
+      // Note: heading is at the same level as the <dl> in most specs, except
+      // in the "Install Element" spec where the heading is nested under a
+      // <div>, see: https://wicg.github.io/install-element/#install-element
       let heading = el.previousElementSibling;
       while (heading && !heading.nodeName.match(/^H\d$/)) {
+        if (heading.nodeName === 'DIV' &&
+            heading.querySelector('h1,h2,h3,h4,h5,h6')) {
+          heading = heading.querySelector('h1,h2,h3,h4,h5,h6');
+          break;
+        }
         heading = heading.previousElementSibling;
       }
       if (!heading) {
@@ -36,7 +49,9 @@ export default function (spec) {
       const dfns = [...heading.querySelectorAll('dfn')];
       if (dfns.length === 0) {
         // Ignore the definition of "Custom elements" in HTML
-        if (getText(heading).match(/Core concepts/)) {
+        // and the definition of "Common behaviours" in permission-elements
+        if (getText(heading).match(/Core concepts/i) ||
+            getText(heading).match(/Common behaviours/i)) {
           return null;
         }
         throw new Error('No dfn found in heading element: ' + heading.textContent);
@@ -46,7 +61,7 @@ export default function (spec) {
       // defined together, typically h1-h6 or sub and sup
       return dfns.map(dfn => {
         const res = {
-          name: getText(dfn),
+          name: getText(cloneAndClean(dfn)),
           href: getAbsoluteUrl(dfn)
         };
         const dts = [...el.querySelectorAll('dt')];
@@ -101,14 +116,19 @@ export default function (spec) {
               dd = dd.nextElementSibling;
             }
             if (dd) {
-              let match = dd.textContent.match(/^interface (.*?) /m);
-              if (match) {
-                res[prop] = match[1];
+              const interfaceEl = dd.querySelector(`
+                dfn[data-dfn-type=interface],
+                a[data-link-type=idl]
+              `);
+              if (interfaceEl) {
+                res[prop] = interfaceEl.textContent.trim();
               }
               else {
+                // The HTML spec does not flag links to interfaces with a
+                // data-link-type attribute.
                 // NB: The sub/sup table uses a plural form for "Use", hence
                 // the "?" for the final "s" in "Uses".
-                match = dd.textContent.match(/^Uses? (.*?)[,\.\s]/);
+                const match = dd.textContent.match(/^Uses? (.*?)[,\.\s]/);
                 if (match) {
                   res[prop] = match[1];
                 }
@@ -166,7 +186,7 @@ export default function (spec) {
       }
 
       const res = {
-        name: getText(name).replace(/‘|’/g, ''),
+        name: getText(cloneAndClean(name)).replace(/‘|’/g, ''),
         href: getAbsoluteUrl(dfn)
       };
       const dts = [...el.querySelectorAll('dt')];

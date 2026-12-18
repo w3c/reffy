@@ -53,6 +53,18 @@ const tests = [
     res: defaultResults("summary table")
   },
   {
+    title: "extracts composed from a summary table",
+    html: `<table>
+<thead>
+  <tr><th>Event type</th><th>Interface</th><th>Bubbles</th><th>Cancelable</th><th>Composed</th></tr>
+</thead>
+<tbody>
+  <tr><th><dfn id=success>success</dfn></th><td><a href=''>SuccessEvent</a></td><td>Yes</td><td>✓</td><td>Yes</td></tr>
+  <tr><th><dfn id=error>error</dfn></th><td><a href=''>ErrorEvent</a></td><td>No</td><td>No</td><td>No</td></tr>
+</tbody></table>${defaultIdl}`,
+    res: defaultResults("summary table").map((e, i) => ({ ...e, composed: i === 0 }))
+  },
+  {
     title: "extracts events from an event described by a CSS def table with data spread across rows, completed by an IDL fragment",
     html: `<h3><code>success</code> Event</h3>
 <table class="def" id='success'>
@@ -176,6 +188,14 @@ ${defaultIdl}`,
     res: defaultResults("fire an event phrasing")
   },
   {
+    title: "does not get confused by dfn panels",
+    html: `<p id=success><a href='https://dom.spec.whatwg.org/#concept-event-fire'>Fire an event</a>
+      named <code>success</code><span class="dfn-panel">dfn panel</span> using <a href=''>SuccessEvent</a> with the <code>bubbles</code> and <code>cancelable</code> attributes initialized to <code>true</code>.</p>
+      <p id=error><a href='https://dom.spec.whatwg.org/#concept-event-fire'>Fire an event</a> named <code>error</code> using <a href=''>ErrorEvent</a> with the <code>bubbles</code> attribute initialized to <code>false</code> and must not be cancelable</p>
+      ${defaultIdl}`,
+    res: defaultResults("fire an event phrasing")
+  },
+  {
     title: "supports 'given' on top of 'named' to specify the event type and interface",
     html: `<p id=success><a href="https://w3c.github.io/ServiceWorker/#fire-functional-event">Fire Functional Event</a>
       given <code>success</code>, <code>NotificationEvent</code>.
@@ -199,6 +219,153 @@ ${defaultIdl}`,
       given <var>name</var>.
     </p>`,
     res: []
+  },
+  {
+    title: "extracts an event from an event-definition table",
+    html: `<section id="events">
+    <table class="event-definition">
+     <tbody>
+      <tr>
+       <th>Type</th>
+       <td><strong><code>auxclick</code></strong></td>
+      </tr>
+      <tr>
+       <th>Interface</th>
+       <td><code>PointerEvent</code></td>
+      </tr>
+      <tr>
+       <th>Bubbles</th>
+       <td>Yes</td>
+      </tr>
+      <tr>
+       <th>Trusted Targets</th>
+       <td><code>Element</code>       </td>
+      </tr>
+      <tr>
+       <th>Cancelable</th>
+       <td>Yes</td>
+      </tr>
+     </tbody>
+    </table>
+    </section>`,
+    res: [
+      {
+        interface: "PointerEvent",
+        src: {
+          format: "event table",
+          href: "about:blank#events"
+        },
+        type: "auxclick",
+        targets: [
+          "Element"
+        ],
+        bubbles: true,
+        cancelable: true
+      }
+    ]
+  },
+  {
+    title: "extracts an event from an event-definition table and links it to dfn",
+    html: `<section id="events">
+    <div class="header-wrapper">
+      <h4 id="x4-4-1-auxclick">
+        <bdi class="secno">4.4.1<!---0.614927%--> </bdi>
+        <dfn class="export" data-dfn-type="event" data-export="" id="dfn-auxclick">auxclick</dfn>
+      </h4>
+    </div>
+    <table class="event-definition">
+     <tbody>
+      <tr>
+       <th>Type</th>
+       <td><strong><code>auxclick</code></strong></td>
+      </tr>
+      <tr>
+       <th>Interface</th>
+       <td><code>PointerEvent</code></td>
+      </tr>
+      <tr>
+       <th>Bubbles</th>
+       <td>Yes</td>
+      </tr>
+      <tr>
+       <th>Trusted Targets</th>
+       <td><code>Element</code>       </td>
+      </tr>
+      <tr>
+       <th>Cancelable</th>
+       <td>Yes</td>
+      </tr>
+     </tbody>
+    </table>
+    </section>`,
+    res: [
+      {
+        href: "about:blank#dfn-auxclick",
+        interface: "PointerEvent",
+        src: {
+          format: "event table",
+          href: "about:blank#events"
+        },
+        type: "auxclick",
+        targets: [
+          "Element"
+        ],
+        bubbles: true,
+        cancelable: true
+      }
+    ]
+  },
+  {
+    title: "completes a summary table with composed from an event-definition table",
+    html: `<table>
+<thead>
+  <tr><th>Event type</th><th>Interface</th><th>Bubbles</th><th>Cancelable</th></tr>
+</thead>
+<tbody>
+  <tr><th><dfn id=success>success</dfn></th><td><a href=''>SuccessEvent</a></td><td>Yes</td><td>✓</td></tr>
+  <tr><th><dfn id=error>error</dfn></th><td><a href=''>ErrorEvent</a></td><td>No</td><td>No</td></tr>
+</tbody></table>
+<table class="event-definition"><tbody>
+  <tr><th>Type</th><td><code>success</code></td></tr>
+  <tr><th>Composed</th><td>Yes</td></tr>
+</tbody></table>
+<table class="event-definition"><tbody>
+  <tr><th>Type</th><td><code>error</code></td></tr>
+  <tr><th>Composed</th><td>No</td></tr>
+</tbody></table>${defaultIdl}`,
+    res: defaultResults("summary table").map((e, i) => ({ ...e, composed: i === 0 }))
+  },
+  {
+    title: "prefers info in summary table to that an event-definition table",
+    html: `<table>
+<thead>
+  <tr><th>Event type</th><th>Interface</th><th>Bubbles</th><th>Cancelable</th></tr>
+</thead>
+<tbody>
+  <tr><th><dfn id=success>success</dfn></th><td><a href=''>SuccessEvent</a></td><td>Yes</td><td>✓</td></tr>
+  <tr><th><dfn id=error>error</dfn></th><td><a href=''>ErrorEvent</a></td><td>No</td><td>No</td></tr>
+</tbody></table>${defaultIdl}
+    <section id="events">
+    <div class="header-wrapper">
+      <h4>
+        <bdi class="secno">4.4.1<!---0.614927%--> </bdi>
+        <dfn class="export" data-dfn-type="event" data-export="" id="dfn-success">success</dfn>
+      </h4>
+    </div>
+    <table class="event-definition">
+     <tbody>
+      <tr>
+       <th>Type</th>
+       <td><strong><code>success</code></strong></td>
+      </tr>
+      <tr>
+       <th>Interface</th>
+       <td><code>SuccessEvent</code></td>
+      </tr>
+     </tbody>
+    </table>
+    </section>`,
+    res: defaultResults("summary table")
   }
 ];
 

@@ -233,8 +233,99 @@ const testRefs = [
       normative: [],
       informative: [{ name: "CSS-MULTICOL-1", url: "https://drafts.csswg.org/css-multicol/" }]
     }
-  }
+  },
 
+  {
+    title: "extracts normative and informative references from ECMA specs",
+    html: `
+<emu-clause id="sec-references">
+  <h1><span class="secnum">3</span> References</h1>
+  <emu-clause id="sec-normative-references">
+    <h1><span class="secnum">3.1</span> Normative References</h1>
+    <p>
+      <a href="https://tc39.es/ecma262/">ECMA-262</a>, <i>ECMAScript® Language Specification</i>.
+    </p>
+    <p>
+      ECMA-404, <i>The JSON Data Interchange Format</i>.<br>
+      <a href="https://www.ecma-international.org/publications-and-standards/standards/ecma-404/">https://www.ecma-international.org/publications-and-standards/standards/ecma-404/</a>
+    </p>
+  </emu-clause>
+  <emu-clause id="sec-references-informative">
+    <h1><span class="secnum">3.2</span> Informative References</h1>
+    <p>
+      IETF RFC 4648, <i>The Base16, Base32, and Base64 Data Encodings</i>.<br>
+      <a href="https://datatracker.ietf.org/doc/html/rfc4648">https://datatracker.ietf.org/doc/html/rfc4648</a>
+    </p>
+    <p>
+      <i>WebAssembly Core Specification</i>.<br>
+      <a href="https://www.w3.org/TR/wasm-core-2/">https://www.w3.org/TR/wasm-core-2/</a>
+    </p>
+    <p>
+      WHATWG <i>Encoding</i>.<br>
+      <a href="https://encoding.spec.whatwg.org/">https://encoding.spec.whatwg.org/</a>
+    </p>
+    <p>
+      WHATWG <emu-not-ref><i>Fetch</i></emu-not-ref>.<br>
+      <a href="https://fetch.spec.whatwg.org/">https://fetch.spec.whatwg.org/</a>
+    </p>
+    <p>
+      WHATWG <i>Infra</i>.<br>
+      <a href="https://infra.spec.whatwg.org/">https://infra.spec.whatwg.org/</a>
+    </p>
+    <p>
+      WHATWG <emu-not-ref><i>URL</i></emu-not-ref>.<br>
+      <a href="https://url.spec.whatwg.org/">https://url.spec.whatwg.org/</a>
+    </p>
+  </emu-clause>
+</emu-clause>
+`,
+    res: {
+      normative: [
+        { name: "ECMA-262", url: "https://tc39.es/ecma262/" },
+        { name: "ECMA-404", url: "https://www.ecma-international.org/publications-and-standards/standards/ecma-404/" }
+      ],
+      informative: [
+        { name: "IETF RFC 4648", url: "https://datatracker.ietf.org/doc/html/rfc4648" },
+        { name: "WebAssembly Core Specification", url: "https://www.w3.org/TR/wasm-core-2/" },
+        { name: "WHATWG Encoding", url: "https://encoding.spec.whatwg.org/" },
+        { name: "WHATWG Fetch", url: "https://fetch.spec.whatwg.org/" },
+        { name: "WHATWG Infra", url: "https://infra.spec.whatwg.org/" },
+        { name: "WHATWG URL", url: "https://url.spec.whatwg.org/" }
+      ]
+    }
+  },
+
+  {
+    title: "extracts normative references from the ECMAScript spec",
+    html: `<emu-clause id="sec-normative-references">
+  <h1><span class="secnum">3</span> Normative References</h1>
+  <p>The following referenced documents are indispensable for the application of this document. For dated references, only the edition cited applies. For undated references, the latest edition of the referenced document (including any amendments) applies.</p>
+  <p><emu-xref href="#sec-bibliography" id="_ref_1023"><a href="bibliography.html#sec-bibliography">IEEE 754-2019</a></emu-xref>, <i>IEEE Standard for Floating-Point Arithmetic</i>.</p>
+  <p>
+    The Unicode Standard.<br>
+    <a href="https://unicode.org/versions/latest">https://unicode.org/versions/latest</a>
+  </p>
+  <p>ISO/IEC 10646, <i>Information Technology — Universal Multiple-Octet Coded Character Set (UCS)</i> plus Amendment 1:2005, Amendment 2:2006, Amendment 3:2008, Amendment 4:2008, and additional amendments and corrigenda, or successor.</p>
+  <p>
+    ECMA-402, <i>ECMAScript Internationalization API Specification</i>, specifically the annual edition corresponding to this edition of this specification.<br>
+    <a href="https://www.ecma-international.org/publications-and-standards/standards/ecma-402/">https://www.ecma-international.org/publications-and-standards/standards/ecma-402/</a>
+  </p>
+  <p>
+    ECMA-404, <i>The JSON Data Interchange Format</i>.<br>
+    <a href="https://www.ecma-international.org/publications-and-standards/standards/ecma-404/">https://www.ecma-international.org/publications-and-standards/standards/ecma-404/</a>
+  </p>
+</emu-clause>`,
+    res: {
+        normative: [
+          { name: "IEEE 754-2019" },
+          { name: "The Unicode Standard", url: "https://unicode.org/versions/latest" },
+          { name: "ISO/IEC 10646" },
+          { name: "ECMA-402", url: "https://www.ecma-international.org/publications-and-standards/standards/ecma-402/" },
+          { name: "ECMA-404", url: "https://www.ecma-international.org/publications-and-standards/standards/ecma-404/" }
+        ],
+        informative: []
+      }
+    }
 ];
 
 describe("References extraction", function () {

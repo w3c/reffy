@@ -76,6 +76,22 @@ describe("The crawler", {timeout: 60000}, function () {
     assert.equal(results[0].title, 'A test spec');
   });
 
+  it("preserves CSS productions next to definition panels in multi-page specs", async () => {
+    const url = new URL('crawl-spec.html', import.meta.url).href;
+    const chapter = new URL('crawl-spec-css.html', import.meta.url).href;
+    const results = await crawlSpecs([{
+      url,
+      nightly: { url, pages: [chapter] }
+    }], { forceLocalFetch: true });
+    assert.ifError(results[0].error);
+    assert.deepStrictEqual(results[0].css.values, [{
+      name: '<marker-ref>',
+      href: chapter + '#marker-ref',
+      type: 'type',
+      value: '<url>'
+    }]);
+  });
+
   it("matches spec shortnames", async () => {
     const output = fs.mkdtempSync(path.join(os.tmpdir(), 'reffy-'));
     const refResults = JSON.parse(fs.readFileSync(scriptPath + "/crawl-test.json", "utf-8"))
@@ -123,6 +139,30 @@ describe("The crawler", {timeout: 60000}, function () {
     assert.equal(results[0].title, "Change is the only constant");
     assert.ifError(results[0].error);
     assert.equal(results[0].refs, "A useful list of refs");
+  });
+
+  it("processes an unchanged spec when the fallback comes from a different version of Reffy", async t => {
+    const url = new URL("https://www.w3.org/TR/reprocess/");
+    const lastModified = "Fri, 11 Feb 2022 00:00:42 GMT";
+    mockServer.get(url.origin)
+      .intercept({ method: "GET", path: url.pathname })
+      .defaultReplyHeaders({ "Content-Type": "text/html", "Last-Modified": lastModified })
+      .reply(({ headers }) => headers["If-Modified-Since"] === lastModified ?
+        { statusCode: 304 } :
+        { statusCode: 200, data: "<title>Fresh title</title>" });
+
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'reffy-'));
+    t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+    const fallback = path.join(folder, 'index.json');
+    fs.writeFileSync(fallback, JSON.stringify({
+      crawler: "reffy-0.0.0",
+      results: [{ url: url.href, title: "Fallback title", crawlCacheInfo: { lastModified } }]
+    }));
+
+    const results = await crawlSpecs([url.href], { forceLocalFetch: true, fallback });
+    assert.ifError(results[0].error);
+    assert.equal(results[0].title, "Fresh title");
+    assert.deepStrictEqual(results[0].crawlCacheInfo, { lastModified });
   });
 
   it("does not return cache info when a redirection took place", async () => {

@@ -6,6 +6,34 @@ Minor and patch release notes are currently only documented in
 
 Reffy adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v21.0.0 - 2026-05-07
+
+### Breaking changes
+
+Minimal version of Node.js needed to run Reffy is now v22.19.0 (was v20.18.1). This change is triggered by the latest dependency bump of the Undici library ([#2077](https://github.com/w3c/reffy/pull/2077)). Note this dependency is only needed to run tests in practice (Undici is listed in `devDependencies` in `package.json`).
+
+### Dependency bumps
+
+- Bump rollup from 4.60.2 to 4.60.3 ([#2078](https://github.com/w3c/reffy/pull/2078))
+- Bump ip-address from 10.1.0 to 10.2.0 ([#2081](https://github.com/w3c/reffy/pull/2081))
+- Bump web-specs from 3.84.0 to 3.85.0 ([#2080](https://github.com/w3c/reffy/pull/2080))
+- Bump puppeteer from 24.42.0 to 24.43.0 ([#2079](https://github.com/w3c/reffy/pull/2079))
+- Bump undici from 7.24.4 to 8.2.0 ([#2077](https://github.com/w3c/reffy/pull/2077))
+
+## v20.0.0 - 2025-10-15
+
+### Breaking changes
+
+Version 20.0.0 updates the `cssmerge` post-processing step to move nested at-rules to the root `atrules` level. The nested at-rules are scoped to the parent at-rule(s) through the ` for` property. This change is breaking in the sense that there were no at-rule at the root level scoped to another at-rule in previous versions. Only known scoped at-rules for now in web specifications are those defined for `@font-feature-values`.
+
+You may consider version 20 to be a minor version bump if you do not use the `cssmerge` post-processing step, or if you do not process at-rules in any way.
+
+### Dependency bumps
+
+- Bump respec from 35.5.1 to 35.6.0 (#1957)
+- Bump puppeteer from 24.23.0 to 24.25.0 (#1961)
+- Bump web-specs from 3.67.0 to 3.68.0 (#1960)
+
 ## v19.0.0 - 2025-06-13
 
 ### Breaking changes

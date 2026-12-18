@@ -885,10 +885,6 @@ function preProcessCSS2() {
 }
 
 function preProcessSVG2() {
-  const idl = extractWebIdl();
-  const idlTree = parse(idl);
-  const idlInterfaces = idlTree.filter(item => item.type === "interface" || item.type === "interface mixin");
-
   // the only element definition not properly marked up in the SVG spec
   const linkHeading = document.getElementById("LinkElement");
   if (linkHeading && !linkHeading.dataset.dfnType) {
@@ -896,16 +892,6 @@ function preProcessSVG2() {
     linkHeading.dataset.lt = "link";
   }
 
-  document.querySelectorAll(".attrdef dfn[id]:not([data-dfn-type]):not([data-skip])")
-    .forEach(el => {
-      el.dataset.dfnType = "element-attr";
-      const attrDesc = document.querySelector('[data-reffy-page$="attindex.html"] th span.attr-name a[href$="#' + el.id + '"]');
-      if (attrDesc) {
-          el.dataset.dfnFor = attrDesc.closest('tr').querySelector('td').textContent;
-      } else {
-        console.error("Could not find description for " + el.textContent);
-      }
-    });
   document.querySelectorAll("dt[id] > .adef, dt[id] > .property")
     .forEach(el => {
     const dt = el.parentNode;
@@ -925,42 +911,6 @@ function preProcessSVG2() {
     newDt.appendChild(dfn);
     dt.replaceWith(newDt);
   });
-  document.querySelectorAll('b[id^="__svg__"]').forEach(el => {
-    const [,, containername, membername] = el.id.split('__');
-    if (containername && membername) {
-      let container = idlTree.find(i => i.name === containername);
-      if (container) {
-        let member = container.members.find(m => m.name === membername);
-        if (member) {
-          const dfn = document.createElement("dfn");
-          dfn.id = el.id;
-          dfn.textContent = el.textContent;
-          dfn.dataset.dfnFor = containername;
-          dfn.dataset.dfnType = member.type === "operation" ? "method" : member.type;
-          el.replaceWith(dfn);
-        }
-      }
-    }
-  });
-  document.querySelectorAll('h3[id^="Interface"]:not([data-dfn-type])').forEach(el => {
-    const name = el.id.slice("Interface".length);
-    if (idlTree.find(i => i.name === name && i.type === "interface")) {
-      el.dataset.dfnType = "interface";
-      el.dataset.lt = name;
-    }
-  });
-  document.querySelectorAll('b[id]:not([data-dfn-type])').forEach(el => {
-    const name = el.textContent;
-    const idlItem = idlTree.find(i => i.name === name) ;
-    if (idlItem) {
-      const dfn = document.createElement("dfn");
-      dfn.id = el.id;
-      dfn.dataset.dfnType = idlItem.type;
-      dfn.textContent = el.textContent;
-      el.replaceWith(dfn);
-    }
-  });
-
 }
 
 /**
@@ -977,18 +927,21 @@ function preProcessSVG2() {
  */
 function preProcessRFC8610() {
   // The RFC is defined as a set of pages (yuck!)
-  // The standard prelude is an appendix, let's look for it
+  // The standard prelude is an appendix, let's look for it.
+  // Note: we match on text because RFC editor gets innovative once in a while
+  // and adds HTML comments that are hard to capture with a regexp approach.
+  // We also look for anchors with IDs to avoid matching the table of contents.
   const prePages = [...document.querySelectorAll('pre.newpage')];
-  const preludeStart = /<a [^>]*id=[^>]*>Appendix .<\/a>\.\s+Standard Prelude/;
+  const preludeStart = /Appendix .\.\s+Standard Prelude/;
   const preludeEnd = /Figure \d+: CDDL Prelude/;
   const preStart = prePages
-    .findIndex(pre => pre.innerHTML.match(preludeStart));
+    .findIndex(pre => pre.textContent.match(preludeStart) && pre.querySelector('a[id]'));
   if (preStart === -1) {
     // Can't find the expected prelude start text, not a good start!
     return;
   }
   const preEnd = prePages
-    .findIndex((pre, idx) => idx >= preStart && pre.innerHTML.match(preludeEnd));
+    .findIndex((pre, idx) => idx >= preStart && pre.textContent.match(preludeEnd));
   if (preEnd === -1) {
     // Can't find the expected prelude ending text, not a good start!
     return;

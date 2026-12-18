@@ -1,3 +1,4 @@
+import cloneAndClean from './clone-and-clean.mjs';
 import informativeSelector from './informative-selector.mjs';
 import getAbsoluteUrl from './get-absolute-url.mjs';
 
@@ -25,7 +26,7 @@ export default function () {
     // reference to "legacy name alias"
     properties: []
       .concat(extractDfns({
-        selector: 'table.propdef:not(.attrdef)',
+        selector: 'table:is(.propdef,.svg-propdef):not(.attrdef)',
         extractor: extractTableDfns,
         duplicates: 'merge',
         warnings
@@ -95,31 +96,39 @@ export default function () {
   }
 
   // Subsidiary at-rules are at-rules that can be used within a parent at-rule,
-  // we'll consider that they are "descriptors".
+  // they get listed in an "atrules" property of the parent at-rule.
   const subsidiary = extractDfns({
     selector: dfnElSelector + '[data-dfn-type=at-rule][data-dfn-for]',
     extractor: extractTypedDfns,
     duplicates: 'reject',
-    keepDfnType: true,
     warnings
   });
-  descriptors = descriptors.concat([subsidiary]);
+
+  function getAtrule(name) {
+    let rule = res.atrules.find(r => r.name === name);
+    if (!rule) {
+      rule = { name, descriptors: [] };
+      res.atrules.push(rule);
+    }
+    return rule;
+  }
 
   // Move descriptors, and subsidiary at-rules, to at-rules structure
   for (const desclist of descriptors) {
     for (const desc of desclist) {
-      let rule = res.atrules.find(r => r.name === desc.for);
-      if (rule) {
-        if (!rule.descriptors) {
-          rule.descriptors = [];
-        }
-      }
-      else {
-        rule = { name: desc.for, descriptors: [] };
-        res.atrules.push(rule);
+      const rule = getAtrule(desc.for);
+      if (!rule.descriptors) {
+        rule.descriptors = [];
       }
       rule.descriptors.push(desc);
     }
+  }
+  for (const nested of subsidiary) {
+    const rule = getAtrule(nested.for);
+    if (!rule.atrules) {
+      rule.atrules = [];
+    }
+    rule.atrules.push(nested);
   }
   for (const rule of res.atrules) {
     if (!rule.descriptors) {
@@ -134,6 +143,7 @@ export default function () {
       rootDfns.push(desc);
     }
   }
+  rootDfns.push(...subsidiary);
 
   // Extract value dfns.
   // Note some of the values can be namespaced "function" or "type" dfns, such
@@ -383,7 +393,7 @@ const normalize = value => value.trim().replace(/\s+/g, ' ').replace(/−/g, '-'
  */
 const dfnLabel2Property = label => label.trim()
   .replace(/:/, '')
-  .split(' ')
+  .split(/\s/)
   .map((str, idx) => (idx === 0) ?
     str.toLowerCase() :
     str.charAt(0).toUpperCase() + str.slice(1))
@@ -398,7 +408,7 @@ const dfnLabel2Property = label => label.trim()
  * link to implementation statuses, which would provide too much detailed info
  * in prose content.
  */
-const asideSelector = 'aside, .mdn-anno, .wpt-tests-block';
+const asideSelector = 'aside, .mdn-anno, .wpt-tests-block, .dfn-panel';
 
 
 /**
@@ -415,12 +425,10 @@ const asideSelector = 'aside, .mdn-anno, .wpt-tests-block';
  */
 const extractTableDfns = table => {
   // Remove annotations that we do not want to extract
-  const tableCopy = table.cloneNode(true);
-  const annotations = tableCopy.querySelectorAll(asideSelector);
-  annotations.forEach(n => n.remove());
+  const tableCopy = cloneAndClean(table);
 
   let res = [];
-  const properties = [...table.querySelectorAll('tr')]
+  const properties = [...tableCopy.querySelectorAll('tr')]
     .map(line => {
       const nameEl = line.querySelector(':first-child');
       const valueEl = line.querySelector('td:last-child');
@@ -727,18 +735,37 @@ const extractTypedDfns = dfn => {
   const dfnType = dfn.getAttribute('data-dfn-type');
   const dfnFor = dfn.getAttribute('data-dfn-for');
   // Note there's no point going beyond a heading, especially since parent is
-  // likely going to be an entire section or even the whole document body.
-  const parent = (dfn.tagName.startsWith('H') ? dfn : dfn.parentNode)
+  // likely going to be an entire section or even the whole document body
+  // (and avoid looking at the entire body in any case).
+  const parent = (dfn.tagName.startsWith('H') ||
+      ['BODY', 'MAIN'].includes(dfn.parentNode.tagName) ?
+        dfn : dfn.parentNode)
     .cloneNode(true);
   const fnRegExp = /^([:a-zA-Z_][:a-zA-Z0-9_\-]+)\([^\)]*\)$/;
+
+  // Skip scoped definitions of types/functions that link back to another
+  // definition. They would create an artificial scoped type/function
+  // otherwise. Ideally, these scoped definitions would rather be defined with
+  // a "value" type (or not be defined at all).
+  const wrappedLink = dfn.querySelector('a[data-link-type]');
+  if (dfnFor && ['function', 'type'].includes(dfnType) &&
+      wrappedLink &&
+      dfn.textContent.trim() === wrappedLink.textContent.trim()) {
+    // Bikeshed sometimes produces links to self. We should only skip
+    // definitions that target *another* construct.
+    const url = new URL(`#${dfn.id}`, window.location);
+    if (wrappedLink.href !== url.toString()) {
+      return dfns;
+    }
+  }
 
   // Remove note references as in:
   // https://drafts.csswg.org/css-syntax-3/#the-anb-type
   // and remove MDN annotations as well
   [...parent.querySelectorAll('sup')]
-    .map(sup => sup.parentNode.removeChild(sup));
+    .map(sup => sup.remove());
   [...parent.querySelectorAll(asideSelector)]
-    .map(annotation => annotation.parentNode.removeChild(annotation));
+    .map(annotation => annotation.remove());
 
   // A single dfn can define multiple terms through `data-lt` attributes, e.g.,
   // https://drafts.csswg.org/css-values-5/#typedef-calc-interpolate-input-position
@@ -823,9 +850,9 @@ const extractTypedDfns = dfn => {
           }
         });
         [...dd.querySelectorAll('sup')]
-          .map(sup => sup.parentNode.removeChild(sup));
+          .map(sup => sup.remove());
         [...dd.querySelectorAll(asideSelector)]
-          .map(annotation => annotation.parentNode.removeChild(annotation));
+          .map(annotation => annotation.remove());
 
         res = {
           name: dfnName,
@@ -878,12 +905,12 @@ const extractProductionRules = root => {
     .map(el => el.cloneNode(true))
     .map(el => {
       [...el.querySelectorAll(asideSelector)]
-        .map(aside => aside.parentNode.removeChild(aside));
+        .map(aside => aside.remove());
       return el;
     })
     .map(el => {
       [...el.querySelectorAll('sup')]
-        .map(sup => sup.parentNode.removeChild(sup));
+        .map(sup => sup.remove());
       return el;
     })
     .map(el => el.textContent)

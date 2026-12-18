@@ -16,7 +16,7 @@ const tests = [
 <dt><a href="dom.html#concept-element-dom" id="the-p-element:concept-element-dom">DOM interface</a>:</dt>
 <dd>
     <pre><code class="idl">[<c- g="">Exposed</c->=<c- n="">Window</c->]
-<c- b="">interface</c-> <dfn id="htmlparagraphelement"><c- g="">HTMLParagraphElement</c-></dfn> : <a id="the-p-element:htmlelement" href="dom.html#htmlelement"><c- n="">HTMLElement</c-></a> {
+<c- b="">interface</c-> <dfn id="htmlparagraphelement" data-dfn-type="interface"><c- g="">HTMLParagraphElement</c-></dfn> : <a id="the-p-element:htmlelement" href="dom.html#htmlelement"><c- n="">HTMLElement</c-></a> {
   [<a id="the-p-element:htmlconstructor" href="dom.html#htmlconstructor"><c- g="">HTMLConstructor</c-></a>] <c- g="">constructor</c->();
 
   // <a href="obsolete.html#HTMLParagraphElement-partial">also has obsolete members</a>
@@ -90,10 +90,28 @@ const tests = [
   },
 
   {
+    title: "extracts an HTML element defined in a dl.def table",
+    spec: "html-ruby-extensions",
+    html: `<h3 id="the-ruby-element">The <dfn data-dfn-type="element" id="elementdef-ruby"><code>ruby</code></dfn> element</h3>
+<dl class="def">
+  <dt><a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/dom.html#concept-element-dom">DOM interface</a>:</dt>
+  <dd>Uses <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/dom.html#htmlelement">HTMLElement</a></code>.</dd>
+</dl>
+<dl class="def"><dt>Not an element</dt><dd>Ignored</dd></dl>`,
+    res: [
+      {
+        name: "ruby",
+        interface: "HTMLElement",
+        href: "about:blank#elementdef-ruby"
+      }
+    ]
+  },
+
+  {
     title: "extracts an SVG element that follows the element-summary pattern",
     spec: "SVG2",
     html: `<div class="element-summary">
-<div class="element-summary-name"><span class="element-name">‘<dfn data-dfn-type="element" data-export="" id="elementdef-animate">animate</dfn>’</span></div>
+<div class="element-summary-name"><span class="element-name">‘<dfn data-dfn-type="element" data-export="" id="elementdef-animate"><code>animate</code></dfn><span class="dfn-panel">dfn panel</span>’</span></div>
 <dl>
   <dt>Categories:</dt>
   <dd><a href="#TermAnimationElement">Animation element</a></dd>
@@ -203,6 +221,67 @@ const tests = [
         href: "about:blank#portal"
       }
     ]
+  },
+
+  {
+    title: "does not attempt to extract a 'Common behaviours' table",
+    spec: "permission-elements",
+    html: `<main>
+      <h2 class="heading settled" data-level="2" id="permission-mixin">2. Common Behaviours Of The HTML Permission Elements: <code class="idl">InPagePermissionMixin</code></h2>
+      <dl class="element">
+        <dt><a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/dom.html#concept-element-dom" id="ref-for-concept-element-dom">DOM interface</a>:
+        </dt><dd>
+          <pre class="def highlight idl">
+            <c- b="">interface</c-> <c- b="">mixin</c-> <dfn class="dfn-paneled idl-code has-dfn-panel" data-dfn-type="interface" data-export="" id="inpagepermissionmixin" role="button" aria-expanded="false" tabindex="0"><code><c- g="">InPagePermissionMixin</c-></code></dfn> {
+            };
+          </pre>
+       </dd>
+      </dl>
+    </main>`,
+    res: null
+  },
+
+  {
+    title: "links an element with its interface when a qualified link is used",
+    spec: "permission-elements",
+    html: `<main>
+      <h2 class="heading settled" data-level="5" id="geolocation-element">5. The <dfn class="dfn-paneled has-dfn-panel" data-dfn-type="element" data-export="" id="elementdef-geolocation"><code>geolocation</code></dfn> Element</h2>
+      <dl class="element">
+        <dt><a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/dom.html#concept-element-dom" id="ref-for-concept-element-dom②">DOM interface</a>: </dt>
+        </dt>
+        <dd><code class="idl"><a data-link-type="idl" href="#htmlgeolocationelement" id="ref-for-htmlgeolocationelement">HTMLGeolocationElement</a></code></dd>
+      </dl>
+    </main>`,
+    res: [
+      {
+        name: "geolocation",
+        interface: "HTMLGeolocationElement",
+        href: "about:blank#elementdef-geolocation"
+      }
+    ]
+  },
+
+  {
+    title: "detects a nested heading next to an element definition",
+    spec: "install-element",
+    html: `<main>
+      <div class="header-wrapper">
+        <h2 id="x13-the-install-element"><bdi class="secno">13.<!---0.197291%--> </bdi>
+        The <code>&lt;<dfn data-dfn-type="element" data-export="" id="dfn-install" tabindex="0" aria-haspopup="dialog">install</dfn>&gt;</code> element
+        </h2>
+      </div>
+      <dl class="element">
+        <dt>DOM interface:</dt>
+        <dd><a data-xref-type="_IDL_" data-link-type="idl" data-lt="HTMLInstallElement" href="#dom-htmlinstallelement" class="internalDFN" id="ref-for-dom-htmlinstallelement-2"><code>HTMLInstallElement<!---0.197291%--></code></a><!---0.197291%-->.</dd>
+      </dl>
+    </main>`,
+    res: [
+      {
+        name: "install",
+        interface: "HTMLInstallElement",
+        href: "about:blank#dfn-install"
+      }
+    ]
   }
 ];
 
@@ -240,8 +319,10 @@ describe("Markup element extraction", function () {
       await page.close();
       assert.deepEqual(extractedElements, t.res);
 
-      const errors = validateSchema(extractedElements);
-      assert.strictEqual(errors, null, JSON.stringify(errors, null, 2));
+      if (extractedElements) {
+        const errors = validateSchema(extractedElements);
+        assert.strictEqual(errors, null, JSON.stringify(errors, null, 2));
+      }
     });
   });
 

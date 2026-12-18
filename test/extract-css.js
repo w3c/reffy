@@ -48,7 +48,7 @@ const tests = [
       "animationType": "by computed value"
    }]
   },
-  {title: "parses a propdef table with embedded MDN annotations",
+  {title: "parses a propdef table with embedded MDN annotations next to the dfn",
    html: `<table class="def propdef" data-link-for-hint="align-content">
     <tbody>
      <tr>
@@ -120,6 +120,29 @@ const tests = [
        "computedValue": "specified keyword(s)",
        "canonicalOrder": "per grammar",
        "animationType": "discrete"
+   }]
+  },
+
+  {title: "parses a propdef table with annotations somewhere in the table",
+   html: `<table class="def propdef" data-link-for-hint="align-content">
+    <tbody>
+     <tr>
+      <th>Name:
+      </th><td>
+       <dfn class="dfn-paneled css" data-dfn-type="property" data-export="" id="propdef-align-content">align-content</dfn>
+     </td></tr><tr class="value">
+      <th><a href="https://www.w3.org/TR/css-values/#value-defs">Value:</a>
+      </th><td class="prod">normal <a data-link-type="grammar" href="https://drafts.csswg.org/css-values-4/#comb-one" id="ref-for-comb-one①⑤">|</a> <a class="production css" data-link-type="type" href="#typedef-baseline-position" id="ref-for-typedef-baseline-position①" title="Expands to: baseline | first | last">&lt;baseline-position&gt;</a> <span id="ref-for-comb-one①⑥">|</span> <a class="production css" data-link-type="type" href="#typedef-content-distribution" id="ref-for-typedef-content-distribution①" title="Expands to: space-around | space-between | space-evenly | stretch">&lt;content-distribution&gt;</a> <span id="ref-for-comb-one①⑦">|</span> <a class="production css" data-link-type="type" href="#typedef-overflow-position" id="ref-for-typedef-overflow-position②" title="Expands to: safe | unsafe">&lt;overflow-position&gt;</a><a data-link-type="grammar" href="https://drafts.csswg.org/css-values-4/#mult-opt" id="ref-for-mult-opt①">?</a> <a class="production css" data-link-type="type" href="#typedef-content-position" id="ref-for-typedef-content-position②" title="Expands to: center | end | flex-end | flex-start | start">&lt;content-position&gt;</a>
+     </td></tr><tr>
+      <th>Applies to:
+      </th><td>block containers, multicol containers, flex containers, and grid containers
+      <dialog class="dfn-panel">A dfn panel</dialog>
+     </td></tr></tbody></table>`,
+   css: [{
+       "name": "align-content",
+       "href": "about:blank#propdef-align-content",
+       "value": "normal | <baseline-position> | <content-distribution> | <overflow-position>? <content-position>",
+       "appliesTo": "block containers, multicol containers, flex containers, and grid containers"
    }]
   },
 
@@ -470,12 +493,12 @@ const tests = [
       href: "about:blank#at-ruledef-font-feature-values",
       prose: "@font-feature-values",
       value: "<family-name># { <declaration-rule-list> }",
-      descriptors: [
+      descriptors: [],
+      atrules: [
         {
           for: "@font-feature-values",
           name: "@stylistic",
           href: "about:blank#at-ruledef-font-feature-values-stylistic",
-          type: "at-rule",
           value: "@stylistic { <declaration-list> }"
         }
       ]
@@ -1655,6 +1678,29 @@ that spans multiple lines */
   },
 
   {
+    title: 'extracts property definition from custom tables in SVG2',
+    html: `<table class="def svg-propdef">
+      <tbody>
+       <tr>
+        <th>Name:
+        </th><td><dfn class="css dfn-paneled has-dfn-panel" data-dfn-type="property" data-export="" id="RxProperty" role="button" aria-expanded="false" tabindex="0"><span class="bs-old-id" id="geometry-RxProperty"></span>rx</dfn>
+       </td></tr><tr>
+        <th>Value:
+        </th><td><a href="https://www.w3.org/TR/css-values/#typedef-length-percentage">&lt;length-percentage&gt;</a> | auto
+       </td></tr><tr>
+        <th>Initial:
+        </th><td>auto
+       </td></tr>
+      </tbody></table>`,
+    css: [{
+      "name": "rx",
+      "href": "about:blank#RxProperty",
+      "value": "<length-percentage> | auto",
+      "initial": "auto"
+    }]
+  },
+
+  {
     title: 'extracts a legacy name alias',
     html: `<p>
       The <dfn data-dfn-type="property" id="old">good-old</dfn>
@@ -1777,6 +1823,172 @@ that spans multiple lines */
         value: '<test> | ( <boolean-expr[ <test> ]> ) | <general-enclosed>'
       }
     ]
+  },
+
+  {
+    title: 'does not extract the whole document <main> tag as prose',
+    html: `<main>
+      This <dfn class="css" data-dfn-type="type">&lt;definition&gt;</dfn> is a direct
+      child of the main tag and contains an = sign.
+      </main>`,
+    propertyName: 'values',
+    css: [{
+      name: '<definition>',
+      type: 'type'
+    }]
+  },
+
+  {
+    title: 'skips scoped types definitions that wrap a link to a dfn',
+    html: `<table class="propdef">
+    <tbody>
+     <tr>
+      <th>Name:
+      </th><td><dfn class="dfn-paneled css" data-dfn-type="property" data-export="" id="propdef-font-palette">font-palette</dfn>
+     </td></tr><tr>
+      <th><a href="#values">Value</a>:
+      </th><td>&lt;color&gt;</td>
+     </tr></tbody></table>
+    <p>
+      <dfn class="css" data-dfn-for="font-palette" data-dfn-type="type" data-export="" id="typedef-font-palette-palette-mix">
+        <a class="css" data-link-type="function" href="#funcdef-palette-mix" id="ref-for-funcdef-palette-mix⑤">&lt;palette-mix()&gt;</a>
+      </dfn> is a great type.
+    </p>`,
+    propertyName: 'properties',
+    css: [{
+      href: 'about:blank#propdef-font-palette',
+      name: 'font-palette',
+      value: '<color>'
+    }]
+  },
+
+  {
+    title: 'considers scoped types definitions that wrap a link to themselves',
+    html: `<table class="propdef">
+    <tbody>
+     <tr>
+      <th>Name:
+      </th><td><dfn class="dfn-paneled css" data-dfn-type="property" data-export="" id="propdef-font-palette">font-palette</dfn>
+     </td></tr><tr>
+      <th><a href="#values">Value</a>:
+      </th><td>&lt;color&gt;</td>
+     </tr></tbody></table>
+    <p>
+      <dfn class="css" data-dfn-for="font-palette" data-dfn-type="type" data-export="" id="typedef-font-palette-palette-identifier">
+        <a class="css production" data-link-type="type" href="#typedef-font-palette-palette-identifier" id="ref-for-typedef-font-palette-palette-identifier②">&lt;palette-identifier&gt;</a>
+        </dfn> is a great type.
+    </p>`,
+    propertyName: 'properties',
+    css: [{
+      href: 'about:blank#propdef-font-palette',
+      name: 'font-palette',
+      value: '<color>',
+      values: [{
+        href: 'about:blank#typedef-font-palette-palette-identifier',
+        name: '<palette-identifier>',
+        prose: '<palette-identifier> is a great type.',
+        type: 'type'
+      }]
+    }]
+  },
+
+  {
+    title: 'considers scoped types definitions that contain links for a sub-component',
+    html: `<table class="propdef">
+    <tbody>
+     <tr>
+      <th>Name:
+      </th><td><dfn class="dfn-paneled css" data-dfn-type="property" data-export="" id="propdef-font-palette">font-palette</dfn>
+     </td></tr><tr>
+      <th><a href="#values">Value</a>:
+      </th><td>&lt;color&gt;</td>
+     </tr></tbody></table>
+    <p>
+      <dfn class="css" data-dfn-for="font-palette" data-dfn-type="function" data-export="" data-lt="func()" id="funcdef-font-palette-func">
+        func(
+          <a data-link-type="type" href="https://www.w3.org/TR/css-values-4/#typedef-length-percentage">&lt;length-percentage&gt;</a>
+        )
+      </dfn> is a great function.
+    </p>`,
+    propertyName: 'properties',
+    css: [{
+      href: 'about:blank#propdef-font-palette',
+      name: 'font-palette',
+      value: '<color>',
+      values: [{
+        href: 'about:blank#funcdef-font-palette-func',
+        name: 'func()',
+        type: 'function',
+        value: 'func( <length-percentage> )'
+      }]
+    }]
+  },
+
+  {
+    title: "handles non-breaking spaces in key names",
+    html: `<table class="propdef">
+    <tbody>
+     <tr>
+      <th>Name:</th>
+      <td><dfn class="dfn-paneled css" data-dfn-type="property" data-export="" id="propdef-background-color">background-color</dfn></td>
+     </tr>
+     <tr>
+      <th><a href="#values">Value</a>:</th>
+      <td>&lt;color&gt;</td>
+     </tr>
+     <tr>
+      <th>Computed\u00A0value:</th>
+      <td>computed color</td>
+     </tr>
+    </tbody></table>`,
+   css: [{
+      "name": "background-color",
+      "href": "about:blank#propdef-background-color",
+      "value": "<color>",
+      "computedValue": "computed color"
+   }]
+  },
+
+  {
+    title: "ignores dfn panels in Bikeshed specs",
+    html: `<pre class="highlight prod">
+      <dfn class="dfn-paneled" data-dfn-type="type" data-export="" id="font-weight-absolute-values">
+        <button class="dfn-panelbutton" popovertarget="infopanel-for-font-weight-absolute-values">&lt;font-weight-absolute&gt;</button>
+      </dfn>
+      <dialog class="dfn-panel" id="infopanel-for-font-weight-absolute-values" popover="hint" data-for="font-weight-absolute-values" aria-labelledby="infopaneltitle-for-font-weight-absolute-values">
+        dfn panel
+      </dialog> = [normal | bold | &lt;number [1,1000]&gt;]
+    </pre>`,
+   propertyName: 'values',
+   css: [{
+      "name": "<font-weight-absolute>",
+      "href": "about:blank#font-weight-absolute-values",
+      "type": "type",
+      "value": "[normal | bold | <number [1,1000]>]"
+   }]
+  },
+
+  {
+    title: "computes the correct URL in a multi-page spec",
+    html: `<section data-reffy-page="https://example.com/page1">
+      <table class="propdef">
+        <tbody>
+         <tr>
+          <th>Name:</th>
+          <td><dfn class="css" data-dfn-type="property" data-export="" id="propdef-background-color">background-color</dfn></td>
+         </tr>
+         <tr>
+          <th><a href="#values">Value</a>:</th>
+          <td>&lt;color&gt;</td>
+         </tr>
+        </tbody>
+      </table>
+    </section>`,
+   css: [{
+      "name": "background-color",
+      "href": "https://example.com/page1#propdef-background-color",
+      "value": "<color>",
+   }]
   },
 ];
 
