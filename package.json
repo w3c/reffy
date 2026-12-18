@@ -39,7 +39,7 @@
     "fetch-filecache-for-crawling": "6.0.0",
     "puppeteer": "26.1.0",
     "semver": "^7.3.5",
-    "web-specs": "4.23.0",
+    "web-specs": "4.24.1",
     "webidl2": "24.5.0"
   },
   "devDependencies": {
