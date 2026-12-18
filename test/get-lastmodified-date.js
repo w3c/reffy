@@ -23,25 +23,29 @@ function extract({ time, headings = [], lastModified = '10/04/2026 12:00:00' } =
   }
 }
 
-test('uses valid time text before a dated heading', () => {
-  assert.equal(extract({ time: ' 29 February 2024 ', headings: ['Draft 1 March 2024'] }), '29 February 2024');
+test('normalizes valid time text before considering headings', () => {
+  assert.equal(extract({ time: ' 29 February 2024 ', headings: ['Draft 1 March 2024'] }), '2024-02-29');
   assert.equal(extract({ time: '2024-02-29' }), '2024-02-29');
+  assert.equal(extract({ time: '2024-03-01T00:30:00+02:00' }), '2024-02-29');
 });
 
-test('uses a dated heading when time text is not a calendar date', () => {
-  assert.equal(extract({ time: '29 February 2025', headings: ['Draft 4 October 2026'] }), '4 October 2026');
+test('uses the last dated heading when time text is invalid', () => {
+  assert.equal(extract({ time: 'unknown', headings: [
+    'Draft 3 October 2026', 'Draft 4 October 2026', 'Table of Contents', 'Level 3'
+  ] }), '2026-10-04');
 });
 
-test('skips trailing non-date headings', () => {
-  assert.equal(extract({ headings: ['Draft 4 October 2026', 'Table of Contents'] }), '4 October 2026');
+test('extracts an ISO calendar date from the end of a heading', () => {
+  assert.equal(extract({ headings: ['W3C Working Draft 2024-02-29'] }), '2024-02-29');
 });
 
-test('falls back to document modification date for non-date headings', () => {
-  for (const heading of ['Notes to correct markup.', 'Table of Contents', 'Draft 31 April 2026']) {
-    assert.equal(extract({ headings: [heading] }), '4 October 2026');
-  }
+test('uses document modification time when no heading provides a date', () => {
+  const lastModified = '10/04/2026 00:30:00';
+  assert.equal(extract({ headings: ['Notes to correct markup.', 'CSS Level 2'], lastModified }),
+    new Date(lastModified).toISOString().slice(0, 10));
 });
 
-test('returns null if no valid date is available', () => {
-  assert.equal(extract({ time: '2026-04-31', lastModified: 'unknown' }), null);
+test('returns the current UTC date when no candidate can be parsed', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 2, 0, 30) });
+  assert.equal(extract({ time: '', lastModified: 'unknown' }), '2026-01-02');
 });
