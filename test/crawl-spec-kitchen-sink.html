@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>A kitchen sink test spec</title>
+  </head>
+  <body>
+    <h1 id="title">A kitchen sink test spec</h1>
+    <section id="abstract"><h2 id="abstract-heading">Abstract</h2><p>This is required.</p></section>
+    <section id="sotd"><h2 id="sotd-heading">Status of This Document</h2><p>This is required.</p></section>
+
+    <section>
+      <h2 id="terms">Terms</h2>
+      <p>A <dfn id="widget" data-export="">widget</dfn> is a thing. See <a href="#widget">widget</a>
+        and <a href="https://dom.spec.whatwg.org/#concept-tree">tree</a>.</p>
+      <ol class="algorithm">
+        <li>Let <var>result</var> be an empty list.</li>
+        <li>Return <var>result</var>.</li>
+      </ol>
+    </section>
+
+    <section data-dfn-for="Foo">
+      <h2 id="idl">Web IDL</h2>
+      <pre class="idl">
+        [Exposed=Window]
+        interface Foo {
+          attribute DOMString bar;
+          undefined doTheFoo();
+        };
+      </pre>
+    </section>
+
+    <section>
+      <h2 id="css">CSS definitions</h2>
+      <table class="def propdef">
+        <tbody>
+          <tr><th>Name:</th><td><dfn id="propdef-example-color" data-dfn-type="property" data-export="">example-color</dfn></td></tr>
+          <tr><th>Value:</th><td>&lt;color&gt;</td></tr>
+          <tr><th>Initial:</th><td>black</td></tr>
+        </tbody>
+      </table>
+      <pre class="prod">&lt;<dfn id="example-length" data-dfn-type="type" data-export="">example-length</dfn>&gt; = &lt;length&gt;</pre>
+    </section>
+
+    <section>
+      <h2 id="events">Events</h2>
+      <table>
+        <thead><tr><th>Event type</th><th>Interface</th><th>Bubbles</th><th>Cancelable</th></tr></thead>
+        <tbody>
+          <tr><th><dfn id="success">success</dfn></th><td><a href="#Foo">SuccessEvent</a></td><td>Yes</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2 id="elements">Elements</h2>
+      <h3 id="the-example-element">The <dfn id="example-element"><code>example</code></dfn> element</h3>
+      <dl class="element">
+        <dt>DOM interface:</dt>
+        <dd><pre><code class="idl">[Exposed=Window]
+interface <dfn data-dfn-type="interface" id="htmlexampleelement">HTMLExampleElement</dfn> : HTMLElement {};</code></pre></dd>
+      </dl>
+    </section>
+
+    <section id="refs">
+      <h2 id="normative">Normative references</h2>
+      <dl>
+        <dt id="biblio-dom">[DOM]</dt>
+        <dd><a href="https://dom.spec.whatwg.org/">DOM Standard</a>. Anne van Kesteren. WHATWG.</dd>
+      </dl>
+      <h2 id="informative">Informative references</h2>
+      <dl>
+        <dt id="biblio-html">[HTML]</dt>
+        <dd><a href="https://html.spec.whatwg.org/multipage/">HTML Standard</a>. WHATWG.</dd>
+      </dl>
+    </section>
+  </body>
+</html>
