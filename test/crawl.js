@@ -141,6 +141,30 @@ describe("The crawler", {timeout: 60000}, function () {
     assert.equal(results[0].refs, "A useful list of refs");
   });
 
+  it("processes an unchanged spec when the fallback comes from a different version of Reffy", async t => {
+    const url = new URL("https://www.w3.org/TR/reprocess/");
+    const lastModified = "Fri, 11 Feb 2022 00:00:42 GMT";
+    mockServer.get(url.origin)
+      .intercept({ method: "GET", path: url.pathname })
+      .defaultReplyHeaders({ "Content-Type": "text/html", "Last-Modified": lastModified })
+      .reply(({ headers }) => headers["If-Modified-Since"] === lastModified ?
+        { statusCode: 304 } :
+        { statusCode: 200, data: "<title>Fresh title</title>" });
+
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'reffy-'));
+    t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+    const fallback = path.join(folder, 'index.json');
+    fs.writeFileSync(fallback, JSON.stringify({
+      crawler: "reffy-0.0.0",
+      results: [{ url: url.href, title: "Fallback title", crawlCacheInfo: { lastModified } }]
+    }));
+
+    const results = await crawlSpecs([url.href], { forceLocalFetch: true, fallback });
+    assert.ifError(results[0].error);
+    assert.equal(results[0].title, "Fresh title");
+    assert.deepStrictEqual(results[0].crawlCacheInfo, { lastModified });
+  });
+
   it("does not return cache info when a redirection took place", async () => {
     const url = "https://www.w3.org/TR/iredirect/";
     const results = await crawlSpecs(
