@@ -602,6 +602,25 @@ function preProcessEcmascript() {
         // if there is already a dfn element, we move on
         if (el.querySelector("dfn")) return;
 
+        // Under "Properties of Array Instances", for example, the heading
+        // is just "length". Keep the name out of definitionNames so it does
+        // not hide an unrelated <dfn>length</dfn>.
+        if (dfnName.match(/^[a-z]\w*$/)) {
+          if (!dfnId || !el.matches("emu-clause > emu-clause > h1")) return;
+          if (["prototype", "constructor"].includes(dfnName)) return;
+
+          const heading = el.parentNode.parentNode.querySelector(':scope > h1');
+          const title = heading?.textContent.replace(sectionNumberRegExp, '').trim();
+          const match = title?.match(/^Properties of ([A-Z]\w*) Instances$/);
+          if (!match) return;
+
+          const dfn = wrapWithDfn(el);
+          dfn.dataset.lt = dfnName;
+          dfn.dataset.dfnFor = match[1];
+          dfn.dataset.dfnType = "attribute";
+          return;
+        }
+
         // only dealing with well-known patterns
         if (!dfnName.match(scopedNameRegExp)
             && !dfnName.match(methodNameRegExp)
