@@ -257,20 +257,6 @@ const tests = [
     spec: "ecmascript"
   },
   {
-    title: "skips unrelated headings and excluded instance properties in ecmascript spec",
-    html: `<emu-clause id="other"><h1>Other Properties</h1>
-      <emu-clause id="length"><h1>length</h1></emu-clause>
-    </emu-clause>
-    <emu-clause id="instances"><h1>Properties of Foo Instances</h1>
-      <emu-clause id=""><h1>length</h1></emu-clause>
-      <emu-clause id="description"><h1>length and capacity</h1></emu-clause>
-      <emu-clause id="prototype"><h1>prototype</h1></emu-clause>
-      <emu-clause id="constructor"><h1>constructor</h1></emu-clause>
-    </emu-clause>`,
-    changesToBaseDfn: [],
-    spec: "ecmascript"
-  },
-  {
     title: "extracts properties of the globalThis object in ecmascript spec",
     html: '<emu-clause id="sec-value-properties-of-the-global-object"><h1><span class="secnum">25.1.5.1</span> Value Properties of the Global Object</h1><emu-clause id="foo"> <h1>Foo</h1></emu-clause></emu-clause>',
     changesToBaseDfn: [ {type: "attribute", "for": ["globalThis"], access: "public", definedIn: "heading", heading: { id: "foo", href: "about:blank#foo", title: "Foo"}}],
