@@ -210,6 +210,53 @@ const tests = [
     spec: "ecmascript"
   },
   {
+    title: "keeps Array, String and prose definitions of length distinct in ecmascript spec",
+    html: `<emu-clause id="sec-properties-of-array-instances">
+      <h1><span class="secnum">23.1.4</span> Properties of Array Instances</h1>
+      <emu-clause id="sec-properties-of-array-instances-length">
+        <h1><span class="secnum">23.1.4.1</span> length</h1>
+      </emu-clause>
+    </emu-clause>
+    <emu-clause id="sec-properties-of-string-instances">
+      <h1>Properties of String Instances</h1>
+      <emu-clause id="sec-properties-of-string-instances-length"><h1>length</h1></emu-clause>
+    </emu-clause>
+    <emu-clause id="terms">
+      <h1>Terms and Definitions</h1>
+      <p><dfn>length</dfn></p>
+    </emu-clause>`,
+    changesToBaseDfn: [
+      {
+        id: "sec-properties-of-array-instances-length", linkingText: ["length"],
+        type: "attribute", "for": ["Array"], access: "public", definedIn: "heading",
+        heading: {number: "23.1.4.1", id: "sec-properties-of-array-instances-length", href: "about:blank#sec-properties-of-array-instances-length", title: "length"}
+      },
+      {
+        id: "sec-properties-of-string-instances-length", linkingText: ["length"],
+        type: "attribute", "for": ["String"], access: "public", definedIn: "heading",
+        heading: {id: "sec-properties-of-string-instances-length", href: "about:blank#sec-properties-of-string-instances-length", title: "length"}
+      },
+      {
+        id: "terms", linkingText: ["length"], "for": ["ECMAScript"], access: "public",
+        heading: {id: "terms", href: "about:blank#terms", title: "Terms and Definitions"}
+      }
+    ],
+    spec: "ecmascript"
+  },
+  {
+    title: "scopes lastIndex to RegExp using the parent heading in ecmascript spec",
+    html: `<emu-clause id="sec-properties-of-regexp-instances">
+      <h1>Properties of RegExp Instances</h1>
+      <emu-clause id="sec-lastindex"><h1>lastIndex</h1></emu-clause>
+    </emu-clause>`,
+    changesToBaseDfn: [{
+      id: "sec-lastindex", linkingText: ["lastIndex"],
+      type: "attribute", "for": ["RegExp"], access: "public", definedIn: "heading",
+      heading: {id: "sec-lastindex", href: "about:blank#sec-lastindex", title: "lastIndex"}
+    }],
+    spec: "ecmascript"
+  },
+  {
     title: "extracts properties of the globalThis object in ecmascript spec",
     html: '<emu-clause id="sec-value-properties-of-the-global-object"><h1><span class="secnum">25.1.5.1</span> Value Properties of the Global Object</h1><emu-clause id="foo"> <h1>Foo</h1></emu-clause></emu-clause>',
     changesToBaseDfn: [ {type: "attribute", "for": ["globalThis"], access: "public", definedIn: "heading", heading: { id: "foo", href: "about:blank#foo", title: "Foo"}}],

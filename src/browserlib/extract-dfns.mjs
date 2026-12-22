@@ -602,6 +602,19 @@ function preProcessEcmascript() {
         // if there is already a dfn element, we move on
         if (el.querySelector("dfn")) return;
 
+        // Handle "Properties of Foo Instances" sections that contain
+        // instance specific attributes (e.g., "length" for Array)
+        const heading = el.parentNode?.parentNode?.querySelector(':scope > h1');
+        const title = heading?.textContent.replace(sectionNumberRegExp, '').trim();
+        const match = title?.match(/^Properties of ([A-Z]\w*) Instances$/);
+        if (match) {
+          const dfn = wrapWithDfn(el);
+          dfn.dataset.lt = dfnName;
+          dfn.dataset.dfnFor = match[1];
+          dfn.dataset.dfnType = "attribute";
+          return;
+        }
+
         // only dealing with well-known patterns
         if (!dfnName.match(scopedNameRegExp)
             && !dfnName.match(methodNameRegExp)
