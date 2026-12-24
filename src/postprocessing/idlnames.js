@@ -264,14 +264,17 @@ async function generateIdlNames(crawl, options) {
   // The expansions were done by reference. In the end, we'll want to serialize
   // the structure, so we need to make sure that there aren't any cycle. Mixins
   // cannot create cycles, but inheritance chains can, if not done properly.
-  Object.entries(names).forEach(([name, desc]) => {
+  Object.values(names).forEach(desc => {
+    const seen = new Set();
     let current = desc;
     while (current) {
-      current = current.inheritance;
-      if (current && (current.name === name)) {
-        options.quiet ?? console.warn('[warn] IDL Names - Cyclic inheritance chain detected', name);
+      if (seen.has(current)) {
+        options.quiet ?? console.warn('[warn] IDL Names - Cyclic inheritance chain detected', current.name);
         current.inheritance = null;
+        break;
       }
+      seen.add(current);
+      current = current.inheritance;
     }
   });
 
