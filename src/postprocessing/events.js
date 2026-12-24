@@ -163,13 +163,16 @@ function cleanTargetInterfaces(event, parsedInterfaces) {
   // Helper function that returns true if the iface interface inherits from the
   // base interface
   function inheritsFrom(iface, base) {
+    const seen = new Set();
     while (iface) {
-      if (iface === base) {
-        return true;
+      if (seen.has(iface)) {
+        // Don't let targets in a cycle exclude each other.
+        return false;
       }
+      seen.add(iface);
       iface = parsedInterfaces.find(i => i.name === iface)?.inheritance;
     }
-    return false;
+    return seen.has(base);
   }
 
   if (!event.targets) {

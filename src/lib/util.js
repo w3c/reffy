@@ -1047,7 +1047,9 @@ const trees = {
  *   tree.
  */
 function getInterfaceTreeInfo(iface, interfaces) {
-  while (iface) {
+  const seen = new Set();
+  while (iface && !seen.has(iface)) {
+    seen.add(iface);
     for (const [tree, nodes] of Object.entries(trees)) {
       if (nodes.includes(iface)) {
         const depth = nodes.lastIndexOf(iface);
