@@ -348,7 +348,7 @@ function parseType(idltype, idlReport, contextName) {
     // ... will create an array IDL node that directly point to "DOMString" and
     // not to a node that describes the "DOMString" type.
     if (isString(idltype)) {
-        idltype = { idlType: 'DOMString' };
+        idltype = { idlType: idltype };
     }
     if (idltype.union || (idltype.generic && Array.isArray(idltype.idlType))) {
         idltype.idlType.forEach(t => parseType(t, idlReport, contextName));
